@@ -16,7 +16,8 @@ os.environ.update(MPLBACKEND="Agg", SOURCE_DATE_EPOCH="1795737600")
 MONO = dict(zip(("II.1.1","II.2.1","II.2.4","II.2.6","II.2.7","II.2.8-9",
                  "II.2.10","II.2.11","II.2.12","II.2.13","temps","stress"),
                 (1,2,6,8,9,10,12,13,14,15,104,106), strict=True))
-LOTS = ["hilbert", "radial", *MONO, "II.6.3", "II.6.4", "suivi"]
+AUTRES = ["projection", "multi", "rapprochement", "acquisition", "homotopie"]
+LOTS = ["hilbert", "radial", *MONO, "II.6.3", "II.6.4", "suivi", *AUTRES]
 
 def module(numero, partie="experiments"):
     prefixe = f"table_{numero-100:02d}" if numero > 100 else f"figure_{numero:02d}"
@@ -53,7 +54,9 @@ def executer(lot, dest, test):
     dest.mkdir(parents=True, exist_ok=True)
     def lancer(script, *args):
         subprocess.run([sys.executable, RACINE / script, *args], cwd=dest, check=True)
-    if lot in MONO:
+    if lot in AUTRES:
+        lancer(lot+".py")
+    elif lot in MONO:
         mono(MONO[lot], dest, test)
     elif lot == "hilbert":
         (dest / "figures").mkdir(exist_ok=True)
