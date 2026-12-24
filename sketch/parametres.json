@@ -1,0 +1,35 @@
+{
+  "r": 2,
+  "sigma_known": 1.0,
+  "alpha_true": [
+    0.3,
+    0.7
+  ],
+  "tau_true": [
+    0.0,
+    1.5
+  ],
+  "n_samples_to_repeats": {
+    "1000": 60,
+    "10000": 40,
+    "100000": 30,
+    "1000000": 10
+  },
+  "freqs_count": 33,
+  "freq_min": -0.5,
+  "freq_max": 0.5,
+  "em_max_iter": 200,
+  "kmeans_max_iter": 200,
+  "tol": 1e-06,
+  "kl_method": "gauss_hermite",
+  "kl_gh_points": 80,
+  "kl_mc": 1000,
+  "omp_grid_min": -5.0,
+  "omp_grid_max": 5.0,
+  "omp_grid_size": 200,
+  "pgd_max_iter": 500,
+  "pgd_step_a": 1.0,
+  "pgd_step_tau": 1.0,
+  "pgd_tol_update": 1e-08,
+  "pgd_tol_loss": 1e-10
+}
