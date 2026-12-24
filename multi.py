@@ -85,7 +85,7 @@ def tracer():
             for i,leg,style in [(0,'ESPRIT modifié','o-'),(2,'ESPRIT et descente par blocs','s-')]:
                 ax.semilogy(x,np.sqrt(m[:,i+1]) if rmse else m[:,i],style,label=leg)
             if rmse:
-                ax.semilogy(x,np.sqrt(m[:,4]),'k--',label='BCR')
+                ax.semilogy(x,np.sqrt(m[:,4]),'k--',label='CRB')
             if nom=='L':
                 ax.set_xscale('log')
             ax.set(xlabel=axe,ylabel='RMSE des positions' if rmse else 'Distance maximale moyenne')

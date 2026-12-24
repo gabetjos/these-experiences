@@ -42,7 +42,7 @@ def tracer():
         for ax,cle,t in zip(axes,cles,sous):
             a=np.load(cle+'.npz')
             rmse=np.sqrt(a['essais'].mean(axis=1))
-            for courbe,nom,style in zip(rmse.T,['MUSIC','Direct','Homotopie','BCR'],['o-','s-','^-','k--']):
+            for courbe,nom,style in zip(rmse.T,['MUSIC','Direct','Homotopie','CRB'],['o-','s-','^-','k--']):
                 ax.semilogy(a['snr'],courbe,style,label=nom,ms=4)
             ax.set(title=t,xlabel='SNR (dB)')
             ax.grid(alpha=.25)
