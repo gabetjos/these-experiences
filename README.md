@@ -51,6 +51,29 @@ Remplacer `II.6.4` par l’identifiant souhaité dans le tableau. La commande `p
 | `acquisition` | Optimisation des densités et conditionnement pour 100 et 500 mesures | Deux figures, profils et distributions |
 | `homotopie` | Compensation spectrale, transitions de phase et précision | Cinq figures, essais, seuils et quartiles du conditionnement |
 
+## Retrouver un résultat du manuscrit
+
+Les identifiants commençant par II correspondent directement aux figures. Pour les autres résultats, utiliser la colonne « Lot » avec `python reproduire.py`.
+
+| Figure ou tableau | Lot | Résultat à consulter |
+|---|---|---|
+| Figure I.3.9 et annexe B | `hilbert` | `confluent_*.dat`, `bound_*.dat` et tables de comparaison dans `figures/` |
+| Figures I.4.9 et I.4.10, C.1 et C.2 | `radial` | Coût en dimension 8, bornes et observations, comparaisons avec Li et profil gaussien |
+| Tableaux II.2.4 et II.2.5 | `temps` | `table_4.csv` et `table_5.csv` |
+| Tableau II.2.6 | `stress` | `table_6.csv` |
+| Figure II.3.2 et tableau II.3.1 | `projection` | `comparaison.npy` et `cent.npy` |
+| Figures II.4.1 à II.4.4 | `multi` | `largeur.npz`, `snr.npz`, `L.npz`, `phase.npz` |
+| Figure II.7.1 | `rapprochement` | `rapprochement.npz` |
+| Figures II.7.2 et II.7.3, tableau II.7.1 | `suivi` | `suivi_200.pdf`, `suivi_40.pdf` et effectifs de la colonne « Nouvelle simulation » |
+| Figures III.2.1 et III.2.2 | `acquisition` | `profil_*.npz` et `condition_*.npz` |
+| Figures III.3.3 à III.3.7 et tableau III.3.1 | `homotopie` | `cartes.npz`, `seuils.csv`, erreurs par scénario et `conditionnement.csv` |
+
+La commande suivante recalcule les cartes des figures II.2.8 et II.2.9 sur quatre processus sous Linux ou macOS.
+
+```bash
+SINGLE_SNAPSHOT_WORKERS=4 python reproduire.py II.2.8-9
+```
+
 ## Lire les résultats
 
 Les lots `projection`, `multi`, `rapprochement` et les simulations de `homotopie` sont des réimplémentations des protocoles de la thèse. Les autres lots reprennent les programmes de calcul disponibles, adaptés à une exécution autonome. Pour `acquisition`, le programme linéaire est résolu avec HiGHS. La matrice de mesure utilise la racine carrée de la pondération spectrale du grammien.
@@ -58,6 +81,16 @@ Les lots `projection`, `multi`, `rapprochement` et les simulations de `homotopie
 Les graines des simulations sont fixées dans les scripts. Les temps dépendent du processeur et de la bibliothèque d’algèbre linéaire. Pour conserver également les statistiques affichées dans le terminal, on peut par exemple lancer `python reproduire.py multi > multi.log`. Les fichiers NumPy se lisent avec `numpy.load`. Les schémas explicatifs et les tracés analytiques du manuscrit sont hors du périmètre des simulations.
 
 ## Contrôler les calculs
+
+Après les simulations, `python controler_resultats.py` compare des valeurs clés aux nombres du manuscrit pour six lots. Chaque lot peut aussi être contrôlé séparément. Par exemple, pour vérifier les taux de succès du raffinement et les rapports entre RMSE et CRB, exécuter
+
+```bash
+python reproduire.py multi
+python controler_resultats.py multi
+```
+
+Les autres lots contrôlés sont `projection`, `II.6.4`, `rapprochement`, `acquisition` et `homotopie`. En cas de répertoire personnalisé, transmettre le même argument `--sortie` aux deux commandes. Un écart interrompt la vérification avec les valeurs obtenues et attendues.
+
 
 La commande `python verifier.py` contrôle les dérivées par différences finies, les distances après permutation et repliement périodique ainsi que le lien entre le spectre du grammien et le conditionnement de la matrice de mesure.
 
