@@ -44,7 +44,7 @@ Remplacer `II.6.4` par l’identifiant souhaité dans le tableau. La commande `p
 | `II.2.13` | Coupe du bassin d’attraction | Données et figure |
 | `II.6.3` | Précision et durée de l’apprentissage de mélanges | Mesures CSV et figure |
 | `II.6.4` | Concentration uniforme et convergence en ligne | Données et deux figures |
-| `suivi` | Suivi dynamique à 40 et 200 itérations, avec mesure du décrochage | Erreurs individuelles, borne de Cramér–Rao, figures et effectifs dans le terminal |
+| `suivi` | Suivi dynamique à 40 et 200 itérations, avec mesure du décrochage | Erreurs individuelles, borne de Cramér–Rao, figures et tableau CSV |
 | `projection` | Projection variable et parcimonie, 30 essais à 16 composantes et 50 à 100 composantes | Figure, tableaux NumPy et statistiques dans le terminal |
 | `multi` | Raffinement multi-snapshot, précision et transition de phase | Quatre figures et mesures par essai |
 | `rapprochement` | Stabilité des descentes pour des sources proches | Figure et erreurs individuelles |
@@ -64,7 +64,7 @@ Les identifiants commençant par II correspondent directement aux figures. Pour 
 | Figure II.3.2 et tableau II.3.1 | `projection` | `comparaison.npy` et `cent.npy` |
 | Figures II.4.1 à II.4.4 | `multi` | `largeur.npz`, `snr.npz`, `L.npz`, `phase.npz` |
 | Figure II.7.1 | `rapprochement` | `rapprochement.npz` |
-| Figures II.7.2 et II.7.3, tableau II.7.1 | `suivi` | `suivi_200.pdf`, `suivi_40.pdf` et effectifs de la colonne « Nouvelle simulation » |
+| Figures II.7.2 et II.7.3, tableau II.7.1 | `suivi` | `suivi_200.pdf`, `suivi_40.pdf` et `decrochages.csv` |
 | Figures III.2.1 et III.2.2 | `acquisition` | `profil_*.npz` et `condition_*.npz` |
 | Figures III.3.3 à III.3.7 et tableau III.3.1 | `homotopie` | `cartes.npz`, `seuils.csv`, erreurs par scénario et `conditionnement.csv` |
 
@@ -76,27 +76,27 @@ SINGLE_SNAPSHOT_WORKERS=4 python reproduire.py II.2.8-9
 
 ## Lire les résultats
 
-Les lots `projection`, `multi`, `rapprochement` et les simulations de `homotopie` sont des réimplémentations des protocoles de la thèse. Les autres lots reprennent les programmes de calcul disponibles, adaptés à une exécution autonome. Pour `acquisition`, le programme linéaire est résolu avec HiGHS. La matrice de mesure utilise la racine carrée de la pondération spectrale du grammien.
+Pour `acquisition`, le programme linéaire est résolu avec HiGHS. Pour chaque spectre pair, la moyenne de la densité optimale et de sa réflexion fournit une solution optimale symétrique. La figure III.2.1 représente le produit de la densité par le spectre de puissance. La figure III.2.2 mesure le conditionnement de la matrice de Vandermonde dont chaque ligne est pondérée par la valeur du spectre de puissance à la fréquence correspondante.
 
 Les graines des simulations sont fixées dans les scripts. Les temps dépendent du processeur et de la bibliothèque d’algèbre linéaire. Pour conserver également les statistiques affichées dans le terminal, on peut par exemple lancer `python reproduire.py multi > multi.log`. Les fichiers NumPy se lisent avec `numpy.load`. Les schémas explicatifs et les tracés analytiques du manuscrit sont hors du périmètre des simulations.
 
 ## Contrôler les calculs
 
-Après les simulations, `python controler_resultats.py` compare des valeurs clés aux nombres du manuscrit pour six lots. Chaque lot peut aussi être contrôlé séparément. Par exemple, pour vérifier les taux de succès du raffinement et les rapports entre RMSE et CRB, exécuter
+Après les simulations, `python controler_resultats.py` compare des valeurs clés aux nombres du manuscrit pour huit lots. Chaque lot peut aussi être contrôlé séparément. Par exemple, pour vérifier les taux de succès du raffinement et les rapports entre RMSE et CRB, exécuter
 
 ```bash
 python reproduire.py multi
 python controler_resultats.py multi
 ```
 
-Les autres lots contrôlés sont `projection`, `II.6.4`, `rapprochement`, `acquisition` et `homotopie`. En cas de répertoire personnalisé, transmettre le même argument `--sortie` aux deux commandes. Un écart interrompt la vérification avec les valeurs obtenues et attendues.
+Les autres lots contrôlés sont `suivi`, `II.2.8-9`, `projection`, `II.6.4`, `rapprochement`, `acquisition` et `homotopie`. En cas de répertoire personnalisé, transmettre le même argument `--sortie` aux deux commandes. Un écart interrompt la vérification avec les valeurs obtenues et attendues.
 
 
-La commande `python verifier.py` contrôle les dérivées par différences finies, les distances après permutation et repliement périodique ainsi que le lien entre le spectre du grammien et le conditionnement de la matrice de mesure.
+La commande `python verifier.py` contrôle les dérivées par différences finies, les distances après permutation et repliement périodique ainsi que le lien entre le spectre du gramien et le conditionnement de la matrice de mesure.
 
 
 La commande `python reproduire.py II.2.1 --test` vérifie rapidement le fonctionnement de la chaîne de calcul. Le mode réduit des lots mono-snapshot écrit dans un dossier distinct portant le suffixe `-test`. Pour comparer les résultats à ceux de la thèse, utiliser le mode complet, actif par défaut. Les simulations de Monte-Carlo peuvent être longues.
 
 Les fichiers `.dat` de la partie I comportent une ligne d’en-tête et une colonne par grandeur. Les données des chapitres II.1 et II.2 sont enregistrées au format NumPy avec leurs paramètres au format JSON. Le calcul du suivi compare les mises à jour vectorisées à des itérations individuelles avant de lancer les trajectoires. Les deux variantes à 40 itérations utilisent les mêmes observations et les mêmes initialisations.
 
-Les calculs algébriques s’effectuent sur un seul fil. Les temps dépendent du processeur et de la bibliothèque d’algèbre linéaire. Les écarts d’arrondi peuvent modifier les derniers chiffres ou le franchissement d’un seuil.
+Chaque processus de calcul utilise un seul fil pour les opérations d’algèbre linéaire. Les temps dépendent du processeur et de la bibliothèque d’algèbre linéaire. Sur les cartes de transition, les écarts d’arrondi peuvent conduire des itérations vers des bassins différents. Pour les figures II.2.8 et II.2.9, le contrôle porte sur le nombre de configurations dont l’erreur médiane est inférieure à 1 % de l’échelle de résolution, pour chacune des six méthodes.

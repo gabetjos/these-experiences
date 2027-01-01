@@ -19,7 +19,7 @@ plt.rcParams.update({
 
 @dataclass
 class Config:
-    B: float = 10.0
+    B: float = 10.0  # Demi-largeur de la bande fréquentielle
     Kfreq: int = 10001
     Delta: float = 0.3
 
@@ -28,9 +28,8 @@ class Config:
     sigma_log: float = 0.08
 
 
-
     Ntau: int = 3
-    m_atoms_list: tuple[int, int] = (100, 500)   # two rows
+    m_atoms_list: tuple[int, int] = (100, 500)
     n_trials: int = 2000
     rng_seed: int = 0
 
@@ -64,8 +63,6 @@ def build_tau_from_delta(Ntau_desired: int, Delta: float):
     return tau, Ntau_eff
 
 
-
-
 def solve_opt_density(xi, w, Delta):
     """Programme linéaire de variation totale avec prolongement nul."""
     from scipy.optimize import linprog
@@ -81,6 +78,11 @@ def solve_opt_density(xi, w, Delta):
     if not lp.success:
         raise RuntimeError(lp.message)
     rho = np.maximum(0,lp.x[:n])
+    # Pour un spectre pair, la réflexion conserve le critère et la masse.
+    # La moyenne des deux densités est optimale par convexité de la variation totale.
+    np.testing.assert_allclose(xi, -xi[::-1], atol=1e-12)
+    np.testing.assert_allclose(w, w[::-1], atol=1e-12)
+    rho = (rho + rho[::-1])/2
     np.testing.assert_allclose(dx*rho.sum(),1,atol=1e-8)
     np.testing.assert_allclose(np.abs(np.diff(np.r_[0,w*rho,0])).sum()/(2*Delta)-dx*w@rho,lp.fun,atol=1e-7)
     return rho, lp.fun
@@ -174,7 +176,7 @@ def main(cfg: Config = CFG):
             else:
                 f_det = np.linspace(-cfg.B, cfg.B, m)
 
-            # Les modules spectraux pondèrent les lignes de la matrice.
+            # Les spectres de puissance pondèrent les lignes de la matrice.
             kappa_cont_u, kappa_cont_rho, kappa_disc_u = [], [], []
 
             for _ in range(cfg.n_trials):
@@ -183,7 +185,7 @@ def main(cfg: Config = CFG):
                 idx_disc = rng.choice(len(xi_disc), size=m, replace=False)
                 f_u_disc = xi_disc[idx_disc]
 
-                w_interp = lambda fvals: np.sqrt(np.interp(fvals, xi, w_arr))
+                w_interp = lambda fvals: np.interp(fvals, xi, w_arr)
                 g_u_cont = w_interp(f_u_cont)
                 g_r_cont = w_interp(f_r_cont)
                 g_u_disc = w_interp(f_u_disc)
@@ -204,7 +206,7 @@ def main(cfg: Config = CFG):
             kappa_cont_rho = np.asarray(kappa_cont_rho)
             kappa_disc_u   = np.asarray(kappa_disc_u)
 
-            g_det = np.sqrt(np.interp(f_det, xi, w_arr))
+            g_det = np.interp(f_det, xi, w_arr)
             V_det = np.exp(-2j*np.pi*np.outer(f_det, tau))
             GV_det = (g_det[:,None]) * V_det
             kappa_det = condition_number_of(GV_det)
@@ -236,7 +238,7 @@ def main(cfg: Config = CFG):
             if row_i == 0:
                 ax.set_title(f"\n{name}\n{param}")
             else:
-                ax.set_title("")  # ou ne rien faire
+                ax.set_title("")
 
             ax.grid(True, alpha=0.15)
 
@@ -245,7 +247,7 @@ def main(cfg: Config = CFG):
             fig2.supylabel("Densité")
 
 
-            fig2.supxlabel(r"Conditionnement $\kappa(\Phi_{\mathcal{T}})$")
+            fig2.supxlabel(r"Conditionnement de la matrice pondérée par $|\hat g|^2$")
 
 
     handles2, labels2 = axes2[0,0].get_legend_handles_labels()

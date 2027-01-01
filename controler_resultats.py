@@ -4,6 +4,19 @@ from pathlib import Path
 import numpy as np
 
 
+def suivi(d):
+    x = np.loadtxt(d / 'decrochages.csv', delimiter=',', skiprows=1, usecols=(1, 2, 3))
+    np.testing.assert_allclose(x, [[200, 11, 5.5], [200, 4, 2.0]])
+
+
+def transitions(d):
+    x = np.load(d / 'figure_10_j_phase_transition.npz')
+    erreurs = x['tau_md'] / x['rho']
+    np.testing.assert_equal(erreurs.shape, (6, 7, 9, 100))
+    nombres = (np.median(erreurs, axis=3) < .01).sum(axis=(1, 2))
+    np.testing.assert_array_equal(nombres, [8, 9, 33, 32, 35, 33])
+
+
 def projection(d):
     x = np.load(d / 'comparaison.npy')
     np.testing.assert_array_equal(x[..., 2].sum(0), [
@@ -31,8 +44,17 @@ def rapprochement(d):
 
 
 def acquisition(d):
-    for m, reference in [(100, [[1.38, 1.32], [1.51, 1.35], [1.35, 1.44]]),
-                         (500, [[1.19, 1.24], [1.33, 1.27], [1.21, 1.38]])]:
+    for i in range(3):
+        profil = np.load(d / f'profil_{i}.npz')
+        x, r = profil['frequence'], profil['densite']
+        np.testing.assert_allclose(r, r[::-1], atol=1e-12)
+        np.testing.assert_allclose((x[1]-x[0])*r.sum(), 1, atol=1e-9)
+        if i == 2:
+            np.testing.assert_allclose((x[1]-x[0])*r[x > 0].sum(), .5, atol=1e-9)
+            actif = r * profil['puissance'] > 1e-8
+            np.testing.assert_equal(np.sum(np.diff(np.r_[0, actif, 0]) == 1), 2)
+    for m, reference in [(100, [[1.68, 1.30], [2.27, 1.45], [1.76, 1.36]]),
+                         (500, [[1.51, 1.15], [2.11, 1.29], [1.68, 1.21]])]:
         for i, valeurs in enumerate(reference):
             x = np.load(d / f'condition_{m}_{i}.npz')
             np.testing.assert_allclose([np.median(x[k]) for k in ('uniforme', 'optimise')],
@@ -57,7 +79,7 @@ def sketch(d):
 
 
 if __name__ == '__main__':
-    tests = {'projection': projection, 'multi': multi, 'II.6.4': sketch,
+    tests = {'suivi': suivi, 'II.2.8-9': transitions, 'projection': projection, 'multi': multi, 'II.6.4': sketch,
              'rapprochement': rapprochement, 'acquisition': acquisition, 'homotopie': homotopie}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('lot', nargs='?', choices=[*tests, 'tout'], default='tout')

@@ -26,8 +26,8 @@ def verifier():
     f=np.linspace(-10,10,100)
     V=np.exp(-2j*np.pi*np.outer(f,tau))
     w=w_laplace(f,.08)
-    valeurs=np.linalg.eigvalsh(V.conj().T@(w[:,None]*V))
-    np.testing.assert_allclose(condition_number_of(np.sqrt(w)[:,None]*V),np.sqrt(valeurs[-1]/valeurs[0]))
+    valeurs=np.linalg.eigvalsh(V.conj().T@((w**2)[:,None]*V))
+    np.testing.assert_allclose(condition_number_of(w[:,None]*V),np.sqrt(valeurs[-1]/valeurs[0]))
     print('Gradients, appariements et pondération spectrale vérifiés.')
 
 if __name__=='__main__':
