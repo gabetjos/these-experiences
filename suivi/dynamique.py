@@ -2,7 +2,7 @@
 Exécuter dans un répertoire vide avec Python, NumPy 2.3.5 et Matplotlib 3.10.8.
 Les deux variantes à 40 pas partagent les mêmes données et initialisations.
 Les 100 premiers tirages servent à la figure à 200 pas.
-Le test final est effectué sur une observation indépendante à 40 puis 200 pas.
+Le taux de décrochage est mesuré sur une observation indépendante après 40 pas.
 
 
 MIT License
@@ -466,6 +466,7 @@ data=np.array([noisy(y,200) for y in Y])
 last=noisy(Y[-1],200)
 crb=compute_crb_tau_values(theta_star_sequence,40)
 np.save('crb',crb)
+decrochages=[]
 for k,m,n,name in [(40,0,200,'plain'),(40,.2,200,'moment'),(200,.2,100,'full')]:
  b=x[:n].copy();errs=[]
  for i in range(150):
@@ -475,10 +476,19 @@ for k,m,n,name in [(40,0,200,'plain'),(40,.2,200,'moment'),(200,.2,100,'full')]:
  assert np.isfinite(e).all()
  np.save(name,e)
  print(name,np.max(np.median(e,axis=1)),np.mean(e[-1]))
- for steps in [40,200]:
-  final=solve(b,last[:n],steps,m)
+ if k == 40:
+  final=solve(b,last[:n],40,m)
   err=np.array([min_norm_permuted_theta(z,truth[-1]) for z in final])
-  print(name,steps,(err>.1).sum(),n)
+  nombre=int((err>.1).sum())
+  methode='Avec momentum' if m else 'Sans momentum'
+  decrochages.append([methode,n,nombre,100*nombre/n])
+  print(methode, nombre, 'décrochages sur', n)
+
+import csv
+with open('decrochages.csv','w',encoding='utf-8',newline='') as fichier:
+ tableau=csv.writer(fichier)
+ tableau.writerow(['Méthode','Réalisations','Décrochages','Taux (%)'])
+ tableau.writerows(decrochages)
 
 import numpy as np, matplotlib.pyplot as plt
 plt.rcParams.update({'font.family':'DejaVu Serif','font.size':11,'mathtext.fontset':'dejavuserif','pdf.fonttype':42})
